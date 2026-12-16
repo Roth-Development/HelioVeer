@@ -33,7 +33,7 @@ Use the phone only while parked. HelioVeer does not unlock the phone or turn on 
 ### Install on Android
 
 * Android **9 or later** is required.
-* Android Auto must be connected for theme changes. The current automation recognizes Android Auto setting labels in **English and Italian**; changing the HelioVeer language does not change your phone's language.
+* Android Auto must be connected for theme changes. The current automation recognizes Android Auto setting labels in **English, Italian, and German**; changing the HelioVeer language does not change your phone's language.
 * This is an early release. Android Auto settings can differ between versions and manufacturers. Confirm the behavior with your phone and car while parked.
 
 Download [HelioVeer 0.4.3 APK](https://github.com/MaskenNetwork/HelioVeer/releases/download/v0.4.3/HelioVeer-0.4.3.apk), open it on the phone, and allow installation from that browser or file manager when Android asks. The APK is also listed under **Assets** on the release page, alongside `SHA256SUMS`.
