@@ -32,7 +32,7 @@ Usa il telefono soltanto da fermo. L'app non sblocca il telefono, non accende lo
 
 ## Installazione
 
-Serve **Android 9 o successivo**. L'automazione attuale riconosce le etichette delle impostazioni Android Auto in **italiano e inglese**. La lingua scelta in HelioVeer non modifica quella del telefono. È una versione iniziale: il comportamento delle impostazioni Android Auto può variare tra versioni e dispositivi. Verifica il funzionamento da fermo con la tua combinazione telefono e autoradio.
+Serve **Android 9 o successivo**. L'automazione attuale riconosce le etichette delle impostazioni Android Auto in **italiano, inglese e tedesco**. La lingua scelta in HelioVeer non modifica quella del telefono. È una versione iniziale: il comportamento delle impostazioni Android Auto può variare tra versioni e dispositivi. Verifica il funzionamento da fermo con la tua combinazione telefono e autoradio.
 
 Scarica l'APK dalla sezione **Assets** di [Releases](https://github.com/MaskenNetwork/HelioVeer/releases/latest) e consenti l'installazione dal browser o gestore file quando Android lo richiede. Insieme all'APK trovi il file `SHA256SUMS` per verificarne l'integrità.
 
