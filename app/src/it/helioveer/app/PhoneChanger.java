@@ -207,22 +207,8 @@ final class PhoneChanger {
         if(out.size()>=500){n.recycle();return;}out.add(n);
         for(int i=0;i<n.getChildCount();i++){AccessibilityNodeInfo child=n.getChild(i);if(child!=null)collect(child,out);}
     }
-    static String mode(CharSequence text){
-        String s=text==null?"":text.toString().trim().toLowerCase(Locale.ROOT);
-        if(s.equals("day")||s.equals("giorno")||s.equals("tag"))return "day";
-        if(s.equals("night")||s.equals("notte")||s.equals("nacht"))return "night";
-        if(s.equals("automatic")||s.equals("automatico")||s.equals("automatica")||s.equals("automatisch"))return "car";
-        return null;
-    }
-    static boolean title(CharSequence text){
-        String s=text==null?"":text.toString().toLowerCase(Locale.ROOT);
-        boolean dayNight=s.contains("day/night")||s.contains("day / night")
-                ||s.contains("giorno/notte")||s.contains("giorno / notte")
-                ||s.contains("tag/nacht")||s.contains("tag / nacht")
-                ||s.contains("tag-/nacht")||s.contains("tag- / nacht");
-        boolean maps=s.contains("map")||s.contains("google")||s.contains("karte");
-        return dayNight&&maps;
-    }
+    static String mode(CharSequence text){return PhoneTextMatcher.mode(text);}
+    static boolean title(CharSequence text){return PhoneTextMatcher.title(text);}
     void fail(String reason){done(false,reason);}
     void cancel(){if(finished)return;release();co.cancelled(this);}
     private void done(boolean success,String why){if(finished)return;release();co.finished(this,success,why,SystemClock.elapsedRealtime()-started);}

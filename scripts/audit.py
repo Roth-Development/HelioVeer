@@ -35,6 +35,8 @@ def main():
     assert manifest.find('application').attrib.get(android+'debuggable')=='false','Default manifest must disable debugging'
     assert manifest.find('instrumentation') is None,'Do not publish local instrumentation entry points'
     assert not any('LabControlReceiver' in r.attrib.get(android+'name','') for r in manifest.iter('receiver')),'Do not expose laboratory receiver'
-    print(f'PASS: {len(files)} tracked files audited; no matching credentials/private artifacts; production manifest verified')
+    accessibility=ET.parse(ROOT/'app/res/xml/accessibility_service.xml').getroot()
+    assert accessibility.attrib.get(android+'packageNames')=='com.google.android.projection.gearhead','Accessibility service must restrict android:packageNames to com.google.android.projection.gearhead'
+    print(f'PASS: {len(files)} tracked files audited; no matching credentials/private artifacts; production manifest and accessibility service scope verified')
 
 if __name__=='__main__':main()
