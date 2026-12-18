@@ -13,7 +13,7 @@ Your maps, in time with the sun. HelioVeer is a native Android app that adjusts 
 * **Live home previews**: Compare each natural solar time with the selected Maps change time. Sun, moon and sky follow the slider immediately; tap the natural time to reset it. The home adapts to the available height and remains scrollable on smaller screens or with enlarged text.
 * **Worldwide city search**: Find places through Open-Meteo, using GeoNames data, or use your phone's location.
 * **Optional offline catalog**: Download a GeoNames catalog to find additional cities without a connection, using available Italian, English and local name variants. Update an older catalog to add these variants. Your saved city works offline even without this download.
-* **English, Italian, and German**: HelioVeer includes interface translations in English, Italian, and German (including Android 13+ per-app language settings). Tap the flag in the menu to switch between Italian and English; your selection is saved independently of the phone language and is also available during initial setup.
+* **English, Italian, and German**: HelioVeer includes interface translations in English, Italian, and German (including Android 13+ per-app language settings). Tap the flag in the menu to switch between English, Italian, and German; your selection is saved independently of the phone language and is also available during initial setup.
 * **Light and dark appearance**: Choose the app's appearance independently of the Maps theme.
 * **Persistent scheduling**: Keep your settings across app restarts and device reboots. Interrupted changes retry after at least 30 seconds.
 * **No account required**: No HelioVeer server, advertising, or analytics SDK.
@@ -35,7 +35,6 @@ Use the phone only while parked. HelioVeer does not unlock the phone or turn on 
 * Android **9 or later** is required.
 * Android Auto must be connected for theme changes. The current automation recognizes Android Auto setting labels in **English, Italian, and German**; changing the HelioVeer language does not change your phone's language.
 * This is an early release. Android Auto settings can differ between versions and manufacturers. Confirm the behavior with your phone and car while parked.
-
 Download [HelioVeer 0.4.3 APK](https://github.com/MaskenNetwork/HelioVeer/releases/download/v0.4.3/HelioVeer-0.4.3.apk), open it on the phone, and allow installation from that browser or file manager when Android asks. The APK is also listed under **Assets** on the release page, alongside `SHA256SUMS`.
 
 On Android 13 or later, a manually installed app may need **App info → menu → Allow restricted settings** before you can enable its accessibility service. Review [Android's explanation of restricted settings](https://support.google.com/android/answer/12623953?hl=en), then enable the service only if you trust the app.
@@ -65,7 +64,7 @@ cd HelioVeer
 python scripts/check.py
 ```
 
-This runs 1,057 JVM checks for automation, solar scheduling, scene geometry, adaptive sizing, appearance, event timing, navigation, language handling and offline names, plus 14 SQLite search checks, and validates the 203 English/Italian/German string resources.
+This runs 1,208 JVM checks for automation, solar scheduling, scene geometry, adaptive sizing, appearance, event timing, navigation, language handling and offline names, plus 14 SQLite search checks, and validates the 216 English/Italian/German string resources.
 
 #### 3. Build a Development APK
 
