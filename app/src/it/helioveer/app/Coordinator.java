@@ -19,7 +19,7 @@ final class Coordinator {
     SolarSchedule.Plan plan; int connection=-1; long lastConnection;
     String status="Automazione disattivata";
     private final AsyncQueryHandler queries;
-    private boolean queryPending, queryAgain;
+    private boolean queryPending, queryAgain, hasConnection;
     boolean foreground;
     private final java.util.List<Runnable> queryCompletions=new java.util.ArrayList<>();
     private final Runnable watchdog=() -> requestConnection();
@@ -29,10 +29,10 @@ final class Coordinator {
             @Override protected void onQueryComplete(int token,Object cookie,Cursor cursor) {
                 int value=-1;
                 if(cursor!=null)try { if(cursor.moveToFirst() && cursor.getColumnIndex("CarConnectionState")>=0)value=cursor.getInt(cursor.getColumnIndex("CarConnectionState")); } finally {cursor.close();}
-                queryPending=false;connection=value;lastConnection=SystemClock.elapsedRealtime();
+                queryPending=false;updateConnection(value);
                 try{evaluate();}finally{completeQueries();}
                 handler.removeCallbacks(watchdog);
-                handler.postDelayed(watchdog,changer==null?15000:1000);
+                handler.postDelayed(watchdog,watchdogDelay(SystemClock.elapsedRealtime()));
                 if(queryAgain){queryAgain=false;requestConnection();}
             }
         };
@@ -52,7 +52,22 @@ final class Coordinator {
         if(queryPending){queryAgain=true;return;}
         queryPending=true;
         try { queries.startQuery(1,null,Uri.parse("content://androidx.car.app.connection"),new String[]{"CarConnectionState"},null,null,null); }
-        catch(Exception e){queryPending=false;connection=-1;try{evaluate();}finally{completeQueries();}handler.removeCallbacks(watchdog);handler.postDelayed(watchdog,15000);}
+        catch(Exception e){queryPending=false;updateConnection(-1);try{evaluate();}finally{completeQueries();}handler.removeCallbacks(watchdog);handler.postDelayed(watchdog,watchdogDelay(SystemClock.elapsedRealtime()));}
+    }
+    private void updateConnection(int value) {
+        int previous=connection;
+        connection=value;
+        lastConnection=SystemClock.elapsedRealtime();
+        if(!hasConnection || previous!=value){
+            String from=hasConnection?Integer.toString(previous):"none";
+            hasConnection=true;
+            store.log("CONNECTION_STATE","from="+from+"; to="+value);
+        }
+    }
+    private long watchdogDelay(long now) {
+        if(changer!=null)return 1000;
+        if(connection<0 && state.connected && state.unavailableSince>=0 && now-state.unavailableSince<AutomationState.UNAVAILABLE_THRESHOLD_MS)return 1000;
+        return 15000;
     }
     void requestConnection(Runnable completion){queryCompletions.add(completion);requestConnection();}
     private void completeQueries(){
@@ -72,13 +87,14 @@ final class Coordinator {
     private void evaluate() {
         if(!store.enabled()) {
             if(changer!=null)changer.cancel();
-            if(connection>=0 && connection!=2)state.connected=false;
+            if(connection>=0 && connection!=2){state.connected=false;state.unavailableSince=-1;}
             reminders.cancel();status="Automazione disattivata";if(!foreground)location.stop();schedule(0);store.save(state);return;
         }
         if(!store.located()){plan=null;status="Scegli una città o consenti la posizione";reminders.cancel();location.refresh(false);schedule(0);return;}
         try { plan=SolarSchedule.plan(System.currentTimeMillis(),store.zone(),store.lat(),store.lon(),store.config.getInt("riseOffset",0),store.config.getInt("setOffset",0)); }
         catch(Exception e){status="Controlla posizione e orari";store.log("SCHEDULE_ERROR",e.toString());return;}
-        boolean newEvent=state.reconcile(connection,plan.slot,plan.target);
+        long now=SystemClock.elapsedRealtime();
+        boolean newEvent=state.reconcile(connection,plan.slot,plan.target,now);
         if(newEvent){
             if(changer!=null)changer.cancel();
             reminders.cancel();store.log("NEW_EVENT","event="+state.generation+"; target="+state.target+"; slot="+state.slot);
@@ -92,7 +108,6 @@ final class Coordinator {
         }
         location.refresh(false);
         if(changer!=null){status="Cambio in corso…";schedule(plan.next);return;}
-        long now=SystemClock.elapsedRealtime();
         if(service!=null && state.canStart(true,unlocked(),now)){
             state.start();store.save(state);
             changer=new PhoneChanger(this,service,state.generation,state.target);
