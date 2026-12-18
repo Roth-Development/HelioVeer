@@ -24,7 +24,7 @@ public final class MainActivity extends Activity {
     private Button changeCity,save,setup;private Switch enabled;
     private TextView city,cityPending;
     private TextView review,introStatus,saveHint;
-    private SolarCard riseCard,setCard;private SettingsPanel settings;private Dialog drawer;
+    private SolarCard riseCard,setCard;private SettingsPanel settings;private Dialog drawer,languageDialog;
     private LocalDate solarDate;private ZoneId solarZone;private double solarLat=Double.NaN,solarLon=Double.NaN;
     private Long solarRise,solarSet;private DateTimeFormatter solarFormatter;
     Dialog cityDialog;
@@ -104,19 +104,58 @@ public final class MainActivity extends Activity {
         Window window=drawer.getWindow();window.setBackgroundDrawableResource(android.R.color.transparent);window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);window.setDimAmount(.4f);
         window.setGravity(Gravity.END|Gravity.TOP);window.setWindowAnimations(R.style.MenuAnimation);drawer.show();window.setLayout(Math.min(ui.dp(360),(int)(getResources().getDisplayMetrics().widthPixels*.9f)),-1);panel.requestApplyInsets();
     }
+    private String languageName(String code){
+        if(LanguageSettings.ITALIAN.equals(code))return getString(R.string.language_italian);
+        if(LanguageSettings.GERMAN.equals(code))return "Deutsch";
+        return getString(R.string.language_english);
+    }
+    private int languageFlag(String code){
+        if(LanguageSettings.ITALIAN.equals(code))return R.drawable.flag_it;
+        if(LanguageSettings.GERMAN.equals(code))return R.drawable.flag_de;
+        return R.drawable.flag_en;
+    }
     private ImageButton languageButton(){
-        String current=AppLanguage.choice(this),next=LanguageSettings.other(current);
-        String currentName=getString(current.equals(LanguageSettings.ITALIAN)?R.string.language_italian:R.string.language_english);
-        String action=getString(current.equals(LanguageSettings.ITALIAN)?R.string.switch_to_english:R.string.switch_to_italian);
-        ImageButton flag=ui.icon(current.equals(LanguageSettings.ITALIAN)?R.drawable.flag_it:R.drawable.flag_en,currentName+". "+action,v->{
-            try{
-                if(!AppLanguage.select(this,next)){toast(getString(R.string.language_save_failed));return;}
-                if(Build.VERSION.SDK_INT<33)recreate();
-            }catch(Exception e){toast(getString(R.string.language_save_failed));}
-        });
+        String current=AppLanguage.choice(this);
+        String currentName=languageName(current);
+        String action=getString(R.string.language);
+        ImageButton flag=ui.icon(languageFlag(current),currentName+". "+action,v->openLanguagePicker());
         flag.setImageTintList(null);flag.setScaleType(ImageView.ScaleType.FIT_CENTER);flag.setBackground(ui.surface(ui.buttonFill,14,true));flag.setTooltipText(action);
         if(Build.VERSION.SDK_INT>=30)flag.setStateDescription(currentName);
         return flag;
+    }
+    private void openLanguagePicker(){
+        if(languageDialog!=null&&languageDialog.isShowing())return;
+        String current=AppLanguage.choice(this);
+        Dialog dialog=new Dialog(this);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);languageDialog=dialog;
+        LinearLayout panel=ui.column();panel.setPadding(ui.dp(16),ui.dp(8),ui.dp(16),ui.dp(16));
+        LinearLayout header=ui.row();header.setMinimumHeight(ui.dp(56));panel.addView(header);
+        TextView title=ui.title(header,getString(R.string.language),20);title.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        header.addView(ui.icon(R.drawable.ic_close,getString(R.string.close),v->dialog.dismiss()),new LinearLayout.LayoutParams(ui.dp(48),ui.dp(48)));
+        for(String code:LanguageSettings.ALL){
+            boolean active=code.equals(current);
+            String label=languageName(code);
+            String state=getString(active?R.string.selected:R.string.not_selected);
+            Button item=ui.navigationItem(panel,label,active,v->{
+                dialog.dismiss();
+                if(active)return;
+                if(drawer!=null&&drawer.isShowing())drawer.dismiss();
+                try{
+                    if(!AppLanguage.select(this,code)){toast(getString(R.string.language_save_failed));return;}
+                    if(Build.VERSION.SDK_INT<33)recreate();
+                }catch(Exception e){toast(getString(R.string.language_save_failed));}
+            });
+            android.graphics.drawable.Drawable icon=getDrawable(languageFlag(code)).mutate();
+            icon.setBounds(0,0,ui.dp(24),ui.dp(20));
+            item.setCompoundDrawablesRelative(icon,null,null,null);
+            item.setCompoundDrawablePadding(ui.dp(16));
+            LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)item.getLayoutParams();lp.topMargin=ui.dp(4);item.setLayoutParams(lp);
+            if(Build.VERSION.SDK_INT>=30)item.setStateDescription(state);
+            else item.setContentDescription(label+". "+state);
+        }
+        dialog.setOnDismissListener(d->{if(languageDialog==dialog)languageDialog=null;});
+        dialog.setContentView(panel);dialog.setCanceledOnTouchOutside(true);dialog.setTitle(getString(R.string.language));
+        Window window=dialog.getWindow();window.setBackgroundDrawable(ui.rounded(ui.card,20));dialog.show();
+        window.setLayout(Math.min(ui.dp(360),getResources().getDisplayMetrics().widthPixels-ui.dp(32)),-2);
     }
     private void buildHome(){
         LinearLayout cityRow=ui.row();cityRow.setPadding(ui.dp(12),ui.dp(4),ui.dp(12),ui.dp(4));cityRow.setMinimumHeight(ui.dp(60));cityRow.setBackground(ui.surface(ui.card,20,true));
@@ -272,6 +311,7 @@ public final class MainActivity extends Activity {
     @Override protected void onPause(){handler.removeCallbacks(refresh);catalog.observer=null;co.foreground=false;if(!co.location.background())co.location.stop();super.onPause();}
     @Override public void onRequestPermissionsResult(int r,String[] p,int[] results){super.onRequestPermissionsResult(r,p,results);if(r==10&&co.location.permission()){draftCity=null;co.location.refresh(true);}co.changed();render();}
     @Override public void onBackPressed(){
+        if(languageDialog!=null&&languageDialog.isShowing()){languageDialog.dismiss();return;}
         if(drawer!=null&&drawer.isShowing()){drawer.dismiss();return;}
         if(cityDialog!=null&&cityDialog.isShowing()){cityDialog.dismiss();return;}
         rememberScroll();
@@ -279,5 +319,5 @@ public final class MainActivity extends Activity {
         if(dirty())new AlertDialog.Builder(this).setTitle(getString(R.string.unsaved_changes)).setMessage(getString(R.string.save_before_exit)).setPositiveButton(getString(R.string.save_and_exit),(d,w)->{if(saveSettings())finish();}).setNegativeButton(getString(R.string.exit_without_saving),(d,w)->finish()).setNeutralButton(getString(R.string.stay),null).show();else finish();
     }
     void toast(String value){Toast.makeText(this,value,Toast.LENGTH_SHORT).show();}
-    @Override protected void onDestroy(){detachHomeLayoutListener();if(drawer!=null)drawer.dismiss();if(cityDialog!=null)cityDialog.dismiss();super.onDestroy();}
+    @Override protected void onDestroy(){detachHomeLayoutListener();if(languageDialog!=null)languageDialog.dismiss();if(drawer!=null)drawer.dismiss();if(cityDialog!=null)cityDialog.dismiss();super.onDestroy();}
 }
