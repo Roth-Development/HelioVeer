@@ -203,4 +203,17 @@
     <string name="donation">"Spende"</string>
     <string name="donation_help">"Wenn HelioVeer dir hilft, kannst du das Projekt mit einer Spende unterstützen."</string>
     <string name="donate_paypal">"Über PayPal spenden"</string>
+    <string name="status_automation_disabled">"Automatisierung deaktiviert"</string>
+    <string name="status_enable_accessibility">"Bedienungshilfen aktivieren"</string>
+    <string name="status_choose_city_or_location">"Stadt wählen oder Standortzugriff erlauben"</string>
+    <string name="status_check_location_and_times">"Standort und Zeiten prüfen"</string>
+    <string name="status_aa_connection_unavailable">"Android-Auto-Verbindung kann nicht geprüft werden"</string>
+    <string name="status_waiting_for_aa">"Warten auf Android Auto"</string>
+    <string name="status_switching">"Wechsel läuft…"</string>
+    <string name="status_mode_day_applied">"Tagmodus angewendet"</string>
+    <string name="status_mode_night_applied">"Nachtmodus angewendet"</string>
+    <string name="status_retry_in_seconds">"Neuer Versuch in %1$d Sekunden"</string>
+    <string name="status_waiting_for_unlock">"Wechsel wartet auf Entsperren"</string>
+    <string name="status_change_pending">"Wechsel ausstehend"</string>
+    <string name="status_interrupted_retry_30s">"Wechsel unterbrochen: neuer Versuch in 30 Sekunden"</string>
 </resources>
