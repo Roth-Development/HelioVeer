@@ -94,6 +94,49 @@ public final class CoreChecks {
         check(PhoneEventTiming.viewportUpdate(queuedScroll,revealUptime+10,attemptUptime,revealUptime),"Viewport settling accepts the earlier queued layout callback");
         check(!PhoneEventTiming.viewportUpdate(revealUptime+1000,revealUptime+1001,attemptUptime,revealUptime),"Fresh scrolling outside the viewport settling window is not ignored");
         check(!PhoneEventTiming.viewportUpdate(attemptUptime-1,revealUptime+10,attemptUptime,revealUptime),"Old-attempt scroll callbacks cannot become owned viewport updates");
+        // Reconnect transitions: 2->0->2, 2->1->2, short 2->-1->2, sustained 2->-1->2, and fast 2->2 boundary.
+        AutomationState r = new AutomationState();
+        check(r.reconcile(2, "2026-12-17:set", "night", 1000L), "Initial connection starts session");
+        r.completed(r.generation);
+        long baseGen = r.generation;
+        check(!r.reconcile(0, "2026-12-17:set", "night", 2000L), "2->0 disconnects without triggering");
+        check(r.reconcile(2, "2026-12-17:set", "night", 2001L) && r.generation == baseGen + 1 && r.pending,
+                "2->0->2 immediately starts a new session");
+        r.completed(r.generation);
+        baseGen = r.generation;
+        check(!r.reconcile(1, "2026-12-17:set", "night", 3000L), "2->1 disconnects without triggering");
+        check(r.reconcile(2, "2026-12-17:set", "night", 3001L) && r.generation == baseGen + 1 && r.pending,
+                "2->1->2 immediately starts a new session");
+        r.completed(r.generation);
+        baseGen = r.generation;
+        check(!r.reconcile(-1, "2026-12-17:set", "night", 10000L), "Short unavailable start does not trigger");
+        check(r.connected && r.unavailableSince == 10000L, "Unavailable start records elapsed realtime");
+        check(!r.reconcile(2, "2026-12-17:set", "night", 10000L + AutomationState.UNAVAILABLE_THRESHOLD_MS - 1),
+                "Short 2->-1->2 below threshold does not start a new session");
+        check(r.generation == baseGen && !r.pending && r.unavailableSince == -1,
+                "Short 2->-1->2 preserves generation and clears unavailable timer");
+        check(!r.reconcile(-1, "2026-12-17:set", "night", 20000L), "First short glitch starts fresh window");
+        check(!r.reconcile(2, "2026-12-17:set", "night", 23000L), "Recovery resets unavailable window");
+        check(!r.reconcile(-1, "2026-12-17:set", "night", 24000L), "Second short glitch starts new window");
+        check(!r.reconcile(2, "2026-12-17:set", "night", 27000L) && r.generation == baseGen && !r.pending,
+                "Non-continuous short -1 glitches do not accumulate");
+        check(!r.reconcile(-1, "2026-12-17:set", "night", 30000L), "Sustained unavailable start does not trigger immediately");
+        check(!r.reconcile(-1, "2026-12-17:set", "night", 32000L) && r.unavailableSince == 30000L,
+                "Repeated -1 keeps original unavailableSince timestamp");
+        check(r.reconcile(2, "2026-12-17:set", "night", 30000L + AutomationState.UNAVAILABLE_THRESHOLD_MS)
+                && r.generation == baseGen + 1 && r.pending && r.unavailableSince == -1,
+                "Sustained 2->-1->2 at threshold triggers newSession");
+        r.completed(r.generation);
+        baseGen = r.generation;
+        check(!r.reconcile(-1, "2026-12-17:set", "night", 40000L), "Unavailable before explicit disconnect records timer");
+        check(!r.reconcile(0, "2026-12-17:set", "night", 42000L) && r.unavailableSince == -1,
+                "Explicit disconnect clears unavailable timer");
+        check(r.reconcile(2, "2026-12-17:set", "night", 43000L) && r.generation == baseGen + 1 && r.pending,
+                "2->-1->0->2 triggers newSession on reconnect");
+        r.completed(r.generation);
+        baseGen = r.generation;
+        check(!r.reconcile(2, "2026-12-17:set", "night", 50000L) && r.generation == baseGen && !r.pending,
+                "Fast 2->2 without intermediate state remains idempotent provider-level boundary");
         System.out.println("PASS: "+checks+" policy, solar, appearance and event-timing checks");
     }
 }

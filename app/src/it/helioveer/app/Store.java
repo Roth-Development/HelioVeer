@@ -49,16 +49,17 @@ final class Store {
         s.inFlight=journal.getBoolean("inFlight",false);
         s.temporary=journal.getBoolean("temporary",false); s.generation=journal.getLong("generation",0);
         s.notified=journal.getLong("notified",-1); s.dismissed=journal.getLong("dismissed",-1);
-        s.retryAt=journal.getLong("retryAt",0); s.slot=journal.getString("slot",""); s.target=journal.getString("target","night");
+        s.retryAt=journal.getLong("retryAt",0); s.unavailableSince=journal.getLong("unavailableSince",-1);
+        s.slot=journal.getString("slot",""); s.target=journal.getString("target","night");
         int boot=Settings.Global.getInt(context.getContentResolver(),Settings.Global.BOOT_COUNT,-1);
-        if (boot!=journal.getInt("boot",-2)) { s.connected=false; s.retryAt=0; }
+        if (boot!=journal.getInt("boot",-2)) { s.connected=false; s.retryAt=0; s.unavailableSince=-1; }
         s.recoverAfterProcessDeath(); return s;
     }
     void save(AutomationState s) {
         boolean ok=journal.edit().putBoolean("connected",s.connected).putBoolean("pending",s.pending)
                 .putBoolean("inFlight",s.inFlight).remove("refresh").putBoolean("temporary",s.temporary)
                 .putLong("generation",s.generation).putLong("notified",s.notified).putLong("dismissed",s.dismissed)
-                .putLong("retryAt",s.retryAt).putString("slot",s.slot).putString("target",s.target)
+                .putLong("retryAt",s.retryAt).putLong("unavailableSince",s.unavailableSince).putString("slot",s.slot).putString("target",s.target)
                 .putInt("boot",Settings.Global.getInt(context.getContentResolver(),Settings.Global.BOOT_COUNT,-1)).commit();
         if (!ok) throw new IllegalStateException("Impossibile salvare lo stato: automazione fermata");
     }
