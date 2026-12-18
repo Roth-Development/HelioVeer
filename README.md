@@ -13,7 +13,7 @@ Your maps, in time with the sun. HelioVeer is a native Android app that adjusts 
 * **Live home previews**: Compare each natural solar time with the selected Maps change time. Sun, moon and sky follow the slider immediately; tap the natural time to reset it. The home adapts to the available height and remains scrollable on smaller screens or with enlarged text.
 * **Worldwide city search**: Find places through Open-Meteo, using GeoNames data, or use your phone's location.
 * **Optional offline catalog**: Download a GeoNames catalog to find additional cities without a connection, using available Italian, English and local name variants. Update an older catalog to add these variants. Your saved city works offline even without this download.
-* **Italian and English**: Tap the flag in the menu to switch languages. Your selection is saved independently of the phone language; the same control is available during initial setup.
+* **English, Italian, and German**: HelioVeer includes interface translations in English, Italian, and German (including Android 13+ per-app language settings). Tap the flag in the menu to switch between Italian and English; your selection is saved independently of the phone language and is also available during initial setup.
 * **Light and dark appearance**: Choose the app's appearance independently of the Maps theme.
 * **Persistent scheduling**: Keep your settings across app restarts and device reboots. Interrupted changes retry after at least 30 seconds.
 * **No account required**: No HelioVeer server, advertising, or analytics SDK.
@@ -21,7 +21,7 @@ Your maps, in time with the sun. HelioVeer is a native Android app that adjusts 
 ## How to Use
 
 1. **Install the APK** from the [Releases page](https://github.com/MaskenNetwork/HelioVeer/releases/latest).
-2. **Choose your location**: Use phone location or search for a city. With Italian selected, names such as *Londra* and *Monaco di Baviera* are supported; English uses *London* and *Munich*.
+2. **Choose your location**: Use phone location or search for a city. The interface is available in English, Italian, and German; with Italian selected, names such as *Londra* and *Monaco di Baviera* are supported, while English uses *London* and *Munich*.
 3. **Adjust sunrise and sunset** with the sliders, then tap **Save**.
 4. **Complete setup** from the menu: enable the HelioVeer accessibility service and allow exact alarms. Background location is optional and helps update times while travelling.
 5. **Enable Automation**. With Android Auto connected, HelioVeer opens the Android Auto settings on the unlocked phone and changes the day/night preference.
@@ -65,7 +65,7 @@ cd HelioVeer
 python scripts/check.py
 ```
 
-This runs 1,057 JVM checks for automation, solar scheduling, scene geometry, adaptive sizing, appearance, event timing, navigation, language handling and offline names, plus 14 SQLite search checks, and validates the 203 English/Italian string resources.
+This runs 1,057 JVM checks for automation, solar scheduling, scene geometry, adaptive sizing, appearance, event timing, navigation, language handling and offline names, plus 14 SQLite search checks, and validates the 203 English/Italian/German string resources.
 
 #### 3. Build a Development APK
 
