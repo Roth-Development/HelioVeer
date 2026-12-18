@@ -18,7 +18,7 @@ final class PhoneChanger {
     // AccessibilityEvent timestamps exclude deep sleep; durations/retries use elapsed realtime.
     private final long startedEventTime=SystemClock.uptimeMillis();
     private final Set<Integer> phoneWindows=new HashSet<>();
-    private long lastAction,lastActionEventTime,lastViewportEventTime; private int actions, scrolls, cleanupBacks,lastViewportWindow=-1;
+    private long lastAction,lastActionEventTime,lastViewportEventTime,lostAASince; private int actions, scrolls, cleanupBacks,lastViewportWindow=-1;
     private boolean seenAA, finished, waiting, alternative, cleaning, priorAA;
     private String expected=""; private AccessibilityNodeInfo expectedNode;
     private int expectedAction;
@@ -98,11 +98,17 @@ final class PhoneChanger {
                 queue(110);return;
             }
             if(!s.activeAA){
-                co.store.log("PHONE_WINDOW_UNAVAILABLE","seenAA="+seenAA+"; elapsedMs="+(now-started)+"; "+s.windowState);
-                if(seenAA || now-started>3000){fail("Le impostazioni non sono più in primo piano");return;}
+                if(seenAA){
+                    lostAASince=PhoneEventTiming.focusLostSince(false,lostAASince,now);
+                    co.store.log("PHONE_WINDOW_UNAVAILABLE","seenAA=true; elapsedMs="+(now-started)+"; lostMs="+(now-lostAASince)+"; "+s.windowState);
+                    if(!PhoneEventTiming.inFocusGraceWindow(now,lostAASince)){fail("Le impostazioni non sono più in primo piano");return;}
+                }else{
+                    co.store.log("PHONE_WINDOW_UNAVAILABLE","seenAA=false; elapsedMs="+(now-started)+"; "+s.windowState);
+                    if(now-started>3000){fail("Le impostazioni non sono più in primo piano");return;}
+                }
                 queue(90);return;
             }
-            seenAA=true;
+            seenAA=true;lostAASince=PhoneEventTiming.focusLostSince(true,lostAASince,now);
             String observed=s.dialog?s.selected:s.summary;
             if(waiting && expected.equals(observed)){
                 co.store.log("SELECTION_CONFIRMED","mode="+observed+"; intermediate="+alternative);
