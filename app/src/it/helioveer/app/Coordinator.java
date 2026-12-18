@@ -17,7 +17,7 @@ final class Coordinator {
     final Reminders reminders; final LocationAccess location;
     ThemeAccessibilityService service; PhoneChanger changer;
     SolarSchedule.Plan plan; int connection=-1; long lastConnection;
-    String status="Automazione disattivata";
+    String status;
     private final AsyncQueryHandler queries;
     private boolean queryPending, queryAgain, hasConnection;
     boolean foreground;
@@ -25,6 +25,7 @@ final class Coordinator {
     private final Runnable watchdog=() -> requestConnection();
     private Coordinator(Context c) {
         context=c;store=new Store(c);state=store.load();reminders=new Reminders(c);location=new LocationAccess(this);
+        status=AppLanguage.text(c,R.string.status_automation_disabled);
         queries=new AsyncQueryHandler(c.getContentResolver()) {
             @Override protected void onQueryComplete(int token,Object cookie,Cursor cursor) {
                 int value=-1;
@@ -79,7 +80,7 @@ final class Coordinator {
         return context.getSystemService(PowerManager.class).isInteractive() && !key.isDeviceLocked() && !key.isKeyguardLocked();
     }
     void attach(ThemeAccessibilityService s){service=s;store.log("SERVICE_CONNECTED","Accessibilità attiva");requestConnection();}
-    void detach(ThemeAccessibilityService s){if(service==s){stopAttempt("Servizio scollegato");service=null;status="Attiva il servizio di accessibilità";}}
+    void detach(ThemeAccessibilityService s){if(service==s){stopAttempt("Servizio scollegato");service=null;status=AppLanguage.text(context,R.string.status_enable_accessibility);}}
     void event(AccessibilityEvent e){if(changer!=null)changer.event(e);}
     void changed(){requestConnection();}
     void dismiss(long generation){state.dismiss(generation);store.save(state);store.log("REMINDER_DISMISSED","event="+generation);}
@@ -88,11 +89,11 @@ final class Coordinator {
         if(!store.enabled()) {
             if(changer!=null)changer.cancel();
             if(connection>=0 && connection!=2){state.connected=false;state.unavailableSince=-1;}
-            reminders.cancel();status="Automazione disattivata";if(!foreground)location.stop();schedule(0);store.save(state);return;
+            reminders.cancel();status=AppLanguage.text(context,R.string.status_automation_disabled);if(!foreground)location.stop();schedule(0);store.save(state);return;
         }
-        if(!store.located()){plan=null;status="Scegli una città o consenti la posizione";reminders.cancel();location.refresh(false);schedule(0);return;}
+        if(!store.located()){plan=null;status=AppLanguage.text(context,R.string.status_choose_city_or_location);reminders.cancel();location.refresh(false);schedule(0);return;}
         try { plan=SolarSchedule.plan(System.currentTimeMillis(),store.zone(),store.lat(),store.lon(),store.config.getInt("riseOffset",0),store.config.getInt("setOffset",0)); }
-        catch(Exception e){status="Controlla posizione e orari";store.log("SCHEDULE_ERROR",e.toString());return;}
+        catch(Exception e){status=AppLanguage.text(context,R.string.status_check_location_and_times);store.log("SCHEDULE_ERROR",e.toString());return;}
         long now=SystemClock.elapsedRealtime();
         boolean newEvent=state.reconcile(connection,plan.slot,plan.target,now);
         if(newEvent){
@@ -103,18 +104,18 @@ final class Coordinator {
         if(connection!=2){
             if(changer!=null)changer.cancel();
             if(connection>=0){reminders.cancel();if(!foreground)location.stop();}
-            status=connection<0?"Connessione Android Auto non verificabile":"In attesa di Android Auto";
+            status=AppLanguage.text(context,connection<0?R.string.status_aa_connection_unavailable:R.string.status_waiting_for_aa);
             schedule(plan.next);return;
         }
         location.refresh(false);
-        if(changer!=null){status="Cambio in corso…";schedule(plan.next);return;}
+        if(changer!=null){status=AppLanguage.text(context,R.string.status_switching);schedule(plan.next);return;}
         if(service!=null && state.canStart(true,unlocked(),now)){
             state.start();store.save(state);
             changer=new PhoneChanger(this,service,state.generation,state.target);
-            status="Cambio in corso…";changer.start();
+            status=AppLanguage.text(context,R.string.status_switching);changer.start();
             handler.removeCallbacks(watchdog);handler.postDelayed(watchdog,1000);
         }else{
-            status=!state.pending?"Modalità "+label(state.target)+" applicata":service==null?"Attiva il servizio di accessibilità":now<state.retryAt?"Nuovo tentativo tra "+((state.retryAt-now+999)/1000)+" secondi":!unlocked()?"Cambio in attesa dello sblocco":"Cambio in attesa";
+            status=!state.pending?appliedStatus(state.target):service==null?AppLanguage.text(context,R.string.status_enable_accessibility):now<state.retryAt?AppLanguage.text(context,R.string.status_retry_in_seconds,(state.retryAt-now+999)/1000):!unlocked()?AppLanguage.text(context,R.string.status_waiting_for_unlock):AppLanguage.text(context,R.string.status_change_pending);
             // No supported heads-up category for this utility; remove phone-only reminders as agreed.
             reminders.cancel();
         }
@@ -128,8 +129,8 @@ final class Coordinator {
     void finished(PhoneChanger source,boolean success,String why,long duration){
         if(changer!=source)return;
         changer=null;
-        if(success){state.completed(source.generation);reminders.cancel();status="Modalità "+label(state.target)+" applicata";}
-        else if(state.generation==source.generation && state.connected){state.interrupted(SystemClock.elapsedRealtime());status="Cambio interrotto: nuovo tentativo tra 30 secondi";}
+        if(success){state.completed(source.generation);reminders.cancel();status=appliedStatus(state.target);}
+        else if(state.generation==source.generation && state.connected){state.interrupted(SystemClock.elapsedRealtime());status=AppLanguage.text(context,R.string.status_interrupted_retry_30s);}
         store.save(state);store.log(success?"APPLIED":"RETRY_30S","event="+source.generation+"; elapsedMs="+duration+"; "+why);
         evaluate();
     }
@@ -148,5 +149,5 @@ final class Coordinator {
         handler.postDelayed(localAlarm,Math.max(100,wallTime-System.currentTimeMillis()));
     }
     private final Runnable localAlarm=() -> requestConnection();
-    static String label(String target){return target.equals("day")?"Giorno":"Notte";}
+    String appliedStatus(String target){return AppLanguage.text(context,"day".equals(target)?R.string.status_mode_day_applied:R.string.status_mode_night_applied);}
 }
