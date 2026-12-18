@@ -15,7 +15,7 @@ Il tema delle mappe, al ritmo del sole. HelioVeer è un'app Android nativa che r
 * Anteprime della home in tempo reale, con sole, luna e cielo collegati ai cursori e confronto tra orario naturale e orario del cambio. Tocca l’orario naturale per ripristinarlo. La home si adatta all’altezza disponibile e resta scorrevole sugli schermi piccoli o con testo ingrandito.
 * Ricerca mondiale tramite Open-Meteo, con dati GeoNames, oppure posizione del telefono.
 * Catalogo GeoNames offline facoltativo, con i nomi italiani, inglesi e locali disponibili. Aggiorna un catalogo precedente per aggiungere i nomi alternativi. La città già salvata funziona senza rete anche senza scaricarlo.
-* Interfaccia e ricerca online in italiano o inglese: tocca la bandiera nel menu per cambiare lingua. La scelta viene salvata indipendentemente dalla lingua del telefono; il selettore è disponibile anche nella configurazione iniziale.
+* Interfaccia in italiano, inglese e tedesco (con supporto alle impostazioni lingua per app su Android 13+): tocca la bandiera nel menu per cambiare tra italiano, inglese e tedesco. La scelta viene salvata indipendentemente dalla lingua del telefono; il selettore è disponibile anche nella configurazione iniziale.
 * Aspetto chiaro, scuro o secondo il telefono, indipendente dal tema Maps.
 * Impostazioni conservate dopo riavvii e riprova dopo almeno 30 secondi per i tentativi interrotti.
 * Nessun account HelioVeer, server dedicato, pubblicità o SDK di analisi.
