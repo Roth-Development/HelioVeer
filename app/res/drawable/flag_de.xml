@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="24dp" android:height="20dp" android:viewportWidth="24" android:viewportHeight="20">
+    <!-- Adapted from MaskenNetwork/Travel_Route_Animation GlobalActions.tsx (MIT, copyright 2026 MaskenNetwork). -->
+    <group>
+        <clip-path android:pathData="M2,0.5 H22 Q23.5,0.5 23.5,2 V18 Q23.5,19.5 22,19.5 H2 Q0.5,19.5 0.5,18 V2 Q0.5,0.5 2,0.5 Z" />
+        <path android:fillColor="#111111" android:pathData="M0,0 H24 V6.67 H0 Z" />
+        <path android:fillColor="#D62612" android:pathData="M0,6.67 H24 V13.33 H0 Z" />
+        <path android:fillColor="#FFCE00" android:pathData="M0,13.33 H24 V20 H0 Z" />
+        <path android:pathData="M0,0 H24 V20 H0 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:startX="0" android:startY="0" android:endX="0" android:endY="20" android:type="linear">
+                    <item android:offset="0" android:color="#4DFFFFFF" />
+                    <item android:offset="0.5" android:color="#00FFFFFF" />
+                    <item android:offset="1" android:color="#1A000000" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+    <path android:fillColor="#00000000" android:strokeColor="#99FFFFFF" android:strokeWidth="1" android:pathData="M2,0.5 H22 Q23.5,0.5 23.5,2 V18 Q23.5,19.5 22,19.5 H2 Q0.5,19.5 0.5,18 V2 Q0.5,0.5 2,0.5 Z" />
+</vector>

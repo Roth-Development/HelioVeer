@@ -3,7 +3,7 @@ package it.helioveer.app;
 import java.text.Normalizer;
 import java.util.Locale;
 
-/** Country qualifiers accept either app language, regardless of the UI selection. */
+/** Country qualifiers accept any app language, regardless of the UI selection. */
 final class CityQuery {
     final String name,countryCode;
     private CityQuery(String name,String countryCode){this.name=name;this.countryCode=countryCode;}
@@ -17,7 +17,7 @@ final class CityQuery {
         String requested=normalize(name.trim());
         for(String code:Locale.getISOCountries()){
             Locale country=new Locale("",code);
-            if(requested.equals(normalize(code))||requested.equals(normalize(country.getDisplayCountry(Locale.ITALIAN)))||requested.equals(normalize(country.getDisplayCountry(Locale.ENGLISH))))return code;
+            if(requested.equals(normalize(code))||requested.equals(normalize(country.getDisplayCountry(Locale.ITALIAN)))||requested.equals(normalize(country.getDisplayCountry(Locale.ENGLISH)))||requested.equals(normalize(country.getDisplayCountry(Locale.GERMAN))))return code;
         }
         return "";
     }

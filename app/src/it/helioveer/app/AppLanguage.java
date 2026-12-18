@@ -9,7 +9,7 @@ import android.os.Build;
 import android.os.LocaleList;
 import java.util.Locale;
 
-/** Explicit Italian/English selection, with one-time migration of old automatic settings. */
+/** Explicit English/Italian/German selection, with one-time migration of old automatic settings. */
 final class AppLanguage {
     static String initialize(Context c){
         SharedPreferences config=c.getSharedPreferences("config",0);
