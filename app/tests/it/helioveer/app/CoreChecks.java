@@ -141,15 +141,23 @@ public final class CoreChecks {
         check(lostAt==5000,"First missing frame records elapsed realtime when focus was lost");
         check(PhoneEventTiming.focusLostSince(false,lostAt,5200)==5000,"Subsequent missing frames preserve original focus loss timestamp");
         check(PhoneEventTiming.inFocusGraceWindow(5000,lostAt),"First missing frame stays within transient focus grace window");
-        check(PhoneEventTiming.inFocusGraceWindow(5599,lostAt),"Focus loss below 600ms continues polling");
-        check(!PhoneEventTiming.inFocusGraceWindow(5600,lostAt),"Focus loss at 600ms boundary expires grace window");
-        check(!PhoneEventTiming.inFocusGraceWindow(5700,lostAt),"Focus loss above 600ms expires grace window");
+        check(PhoneEventTiming.inFocusGraceWindow(5644,lostAt),"Measured 644ms dialog focus stall stays within 900ms grace window");
+        check(PhoneEventTiming.inFocusGraceWindow(5853,lostAt),"Measured 853ms dialog focus stall stays within 900ms grace window");
+        check(PhoneEventTiming.inFocusGraceWindow(5899,lostAt),"Focus loss below 900ms continues polling");
+        check(!PhoneEventTiming.inFocusGraceWindow(5900,lostAt),"Focus loss at 900ms boundary expires grace window");
+        check(!PhoneEventTiming.inFocusGraceWindow(6000,lostAt),"Focus loss above 900ms expires grace window");
         check(!PhoneEventTiming.inFocusGraceWindow(5000,0),"Unset focus loss timestamp is never within grace window");
         check(!PhoneEventTiming.inFocusGraceWindow(4999,lostAt),"Negative elapsed delta is not within grace window");
         lostAt=PhoneEventTiming.focusLostSince(true,lostAt,5200);
         check(lostAt==0,"Active Android Auto frame resets focus loss timer");
         lostAt=PhoneEventTiming.focusLostSince(false,lostAt,6000);
-        check(lostAt==6000&&PhoneEventTiming.inFocusGraceWindow(6599,lostAt)&&!PhoneEventTiming.inFocusGraceWindow(6600,lostAt),"Subsequent focus handoff after recovery gets a fresh 600ms grace window");
+        check(lostAt==6000&&PhoneEventTiming.inFocusGraceWindow(6899,lostAt)&&!PhoneEventTiming.inFocusGraceWindow(6900,lostAt),"Subsequent focus handoff after recovery gets a fresh 900ms grace window");
+        check(!PhoneEventTiming.limitReached(12000,18),"Step limit is not reached at 12000ms and 18 actions");
+        check(PhoneEventTiming.limitReached(12001,0),"Step limit triggers above 12000ms");
+        check(PhoneEventTiming.limitReached(0,19),"Step limit triggers above 18 actions");
+        check(PhoneEventTiming.allowFinalConfirmationRead(true,false),"Final target confirmation read is allowed at step limit");
+        check(!PhoneEventTiming.allowFinalConfirmationRead(true,true),"Intermediate selection cannot perform final read at step limit");
+        check(!PhoneEventTiming.allowFinalConfirmationRead(false,false)&&!PhoneEventTiming.allowFinalConfirmationRead(false,true),"Final confirmation read is disallowed when not waiting");
         System.out.println("PASS: "+checks+" policy, solar, appearance and event-timing checks");
     }
 }

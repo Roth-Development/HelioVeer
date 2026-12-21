@@ -88,7 +88,8 @@ final class PhoneChanger {
         if(finished)return;
         if(!co.gate(generation)){if(cleaning)done(true,"Tema verificato");else fail("Blocco, scollegamento o nuovo evento");return;}
         long now=SystemClock.elapsedRealtime();
-        if(now-started>12000 || actions>18){fail("Schermata non completata nel tempo previsto");return;}
+        boolean limit=!cleaning && PhoneEventTiming.limitReached(now-started,actions);
+        if(limit && !PhoneEventTiming.allowFinalConfirmationRead(waiting,alternative)){fail("Schermata non completata nel tempo previsto");return;}
         if(now-lastAction<90){queue(90-(now-lastAction));return;}
         try(Snapshot s=snapshot()){
             if(cleaning){
@@ -96,6 +97,15 @@ final class PhoneChanger {
                 cleanupBacks--;lastAction=now;
                 if(co.gate(generation) && s.activeAA)service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
                 queue(110);return;
+            }
+            if(limit){
+                String observed=s.dialog?s.selected:s.summary;
+                if(s.activeAA && expected.equals(observed)){
+                    co.store.log("SELECTION_CONFIRMED","mode="+observed+"; intermediate="+alternative);
+                    waiting=false;
+                    verified(s.dialog);
+                }else fail("Schermata non completata nel tempo previsto");
+                return;
             }
             if(!s.activeAA){
                 if(seenAA){
@@ -134,7 +144,7 @@ final class PhoneChanger {
                     if(!act(choice,AccessibilityNodeInfo.ACTION_CLICK)){fail("Selezione impedita");return;}
                 }
             }else openSelector(s);
-        }catch(Exception e){fail("Controllo schermata: "+e.getClass().getSimpleName());return;}
+        }catch(Exception e){if(cleaning)done(true,"Tema verificato");else fail("Controllo schermata: "+e.getClass().getSimpleName());return;}
         if(!finished)queue(100);
     }
     private void verified(boolean dialog){
