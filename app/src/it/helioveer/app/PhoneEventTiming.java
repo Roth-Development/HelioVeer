@@ -2,8 +2,16 @@ package it.helioveer.app;
 
 /** Timing windows for PhoneChanger event attribution (uptimeMillis) and focus handoffs (elapsedRealtime). */
 public final class PhoneEventTiming {
-    public static final long FOCUS_GRACE_MS=600;
+    public static final long FOCUS_GRACE_MS=900;
+    public static final long STEP_TIMEOUT_MS=12000;
+    public static final int MAX_ACTIONS=18;
     private PhoneEventTiming(){}
+    public static boolean limitReached(long elapsedMs,int actions){
+        return elapsedMs>STEP_TIMEOUT_MS || actions>MAX_ACTIONS;
+    }
+    public static boolean allowFinalConfirmationRead(boolean waiting,boolean alternative){
+        return waiting && !alternative;
+    }
     public static boolean inActionWindow(long eventUptime,long actionUptime){
         long age=eventUptime-actionUptime;
         return age>=-30 && age<900;
