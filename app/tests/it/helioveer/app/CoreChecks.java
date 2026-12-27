@@ -137,6 +137,45 @@ public final class CoreChecks {
         baseGen = r.generation;
         check(!r.reconcile(2, "2026-12-17:set", "night", 50000L) && r.generation == baseGen && !r.pending,
                 "Fast 2->2 without intermediate state remains idempotent provider-level boundary");
+        // Event-aware reconnects, burst coalescing, locked-screen unlock catch-up/no-op, and active solar transitions.
+        check(r.reconcile(2, "2026-12-17:set", "night", 51000L, true)
+                && r.generation == baseGen + 1 && r.pending && r.retryAt == 0,
+                "Explicit connection signal reconciles fast unobserved 2->2 reconnect");
+        long signaledGen = r.generation;
+        check(!r.reconcile(2, "2026-12-17:set", "night", 51050L, true)
+                && r.generation == signaledGen && r.pending,
+                "Back-to-back connection signal burst coalesces while pending");
+        r.start();
+        check(!r.reconcile(2, "2026-12-17:set", "night", 51100L, true)
+                && r.generation == signaledGen && r.inFlight,
+                "Back-to-back connection signal burst coalesces while inFlight");
+        r.completed(r.generation);
+        baseGen = r.generation;
+        check(!r.reconcile(-1, "2026-12-17:set", "night", 60000L, false),
+                "Short unavailable gap before connection signal does not trigger");
+        check(r.reconcile(2, "2026-12-17:set", "night", 61500L, true)
+                && r.generation == baseGen + 1 && r.pending && r.unavailableSince == -1,
+                "Explicit connection signal reconciles short 2->-1->2 gap under 5000ms");
+        r.completed(r.generation);
+        // Locked-screen connect defers, unlock applies once, subsequent unlock is a no-op.
+        AutomationState u = new AutomationState();
+        check(u.reconcile(2, "2026-12-25:rise", "day", 1000L, true) && u.pending,
+                "Locked-screen connection signal records pending work");
+        check(!u.canStart(true, false, 1000L), "Locked screen defers theme switch");
+        long lockGen = u.generation;
+        check(!u.reconcile(2, "2026-12-25:rise", "day", 2000L, false)
+                && u.generation == lockGen && u.pending && u.canStart(true, true, 2000L),
+                "Unlock non-signal check preserves pending work and allows one-time start");
+        u.start();
+        u.completed(u.generation);
+        check(!u.pending && !u.inFlight, "Unlock catch-up completion clears pending state");
+        check(!u.reconcile(2, "2026-12-25:rise", "day", 3000L, false)
+                && u.generation == lockGen && !u.pending && !u.canStart(true, true, 3000L),
+                "Subsequent unlock with pending false is a no-op");
+        check(u.reconcile(2, "2026-12-25:set", "night", 4000L, false)
+                && u.generation == lockGen + 1 && u.pending && u.target.equals("night")
+                && u.canStart(true, true, 4000L),
+                "Active-connection solar transition via non-signal check triggers new generation");
         long lostAt=PhoneEventTiming.focusLostSince(false,0,5000);
         check(lostAt==5000,"First missing frame records elapsed realtime when focus was lost");
         check(PhoneEventTiming.focusLostSince(false,lostAt,5200)==5000,"Subsequent missing frames preserve original focus loss timestamp");
