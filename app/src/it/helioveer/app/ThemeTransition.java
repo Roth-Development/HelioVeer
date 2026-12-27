@@ -7,6 +7,7 @@ public final class ThemeTransition {
                 || !("day".equals(current) || "night".equals(current) || "car".equals(current))) {
             throw new IllegalArgumentException("Unknown theme selection");
         }
-        return target.equals(current) ? ("day".equals(target) ? "night" : "day") : target;
+        String opposite = "day".equals(target) ? "night" : "day";
+        return opposite.equals(current) ? target : opposite;
     }
 }
