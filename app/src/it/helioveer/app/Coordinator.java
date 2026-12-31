@@ -19,10 +19,10 @@ final class Coordinator {
     SolarSchedule.Plan plan; int connection=-1; long lastConnection;
     String status;
     private final AsyncQueryHandler queries;
-    private boolean queryPending, queryAgain, hasConnection;
+    private boolean queryPending, queryAgain, queryAgainSignal, hasConnection;
     boolean foreground;
     private final java.util.List<Runnable> queryCompletions=new java.util.ArrayList<>();
-    private final Runnable watchdog=() -> requestConnection();
+    private final Runnable watchdog=() -> requestConnection(false);
     private Coordinator(Context c) {
         context=c;store=new Store(c);state=store.load();reminders=new Reminders(c);location=new LocationAccess(this);
         status=AppLanguage.text(c,R.string.status_automation_disabled);
@@ -30,11 +30,11 @@ final class Coordinator {
             @Override protected void onQueryComplete(int token,Object cookie,Cursor cursor) {
                 int value=-1;
                 if(cursor!=null)try { if(cursor.moveToFirst() && cursor.getColumnIndex("CarConnectionState")>=0)value=cursor.getInt(cursor.getColumnIndex("CarConnectionState")); } finally {cursor.close();}
+                boolean connectionSignal=Boolean.TRUE.equals(cookie);
                 queryPending=false;updateConnection(value);
-                try{evaluate();}finally{completeQueries();}
-                handler.removeCallbacks(watchdog);
-                handler.postDelayed(watchdog,watchdogDelay(SystemClock.elapsedRealtime()));
-                if(queryAgain){queryAgain=false;requestConnection();}
+                try{evaluate(connectionSignal);}finally{completeQueries();}
+                updateWatchdog();
+                if(queryAgain){boolean nextSignal=queryAgainSignal;queryAgain=false;queryAgainSignal=false;requestConnection(nextSignal);}
             }
         };
         IntentFilter filter=new IntentFilter(CONNECTION_ACTION);
@@ -42,18 +42,25 @@ final class Coordinator {
         filter.addAction(Intent.ACTION_TIME_CHANGED);filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         filter.addAction(AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED);
         BroadcastReceiver receiver=new BroadcastReceiver(){@Override public void onReceive(Context cc,Intent i){
-            if(Intent.ACTION_SCREEN_OFF.equals(i.getAction()))stopAttempt("Telefono bloccato o schermo spento");
-            requestConnection();
+            String action=i.getAction();
+            if(Intent.ACTION_SCREEN_OFF.equals(action))stopAttempt("Telefono bloccato o schermo spento");
+            requestConnection(CONNECTION_ACTION.equals(action));
         }};
         if(Build.VERSION.SDK_INT>=33)c.registerReceiver(receiver,filter,Context.RECEIVER_EXPORTED);else c.registerReceiver(receiver,filter);
-        try { c.getContentResolver().registerContentObserver(Uri.parse("content://androidx.car.app.connection"),true,new ContentObserver(handler){@Override public void onChange(boolean self){requestConnection();}}); }
+        try { c.getContentResolver().registerContentObserver(Uri.parse("content://androidx.car.app.connection"),true,new ContentObserver(handler){@Override public void onChange(boolean self){requestConnection(true);}}); }
         catch(Exception e){store.log("CONNECTION_OBSERVER",e.getClass().getSimpleName());}
     }
-    void requestConnection() {
-        if(queryPending){queryAgain=true;return;}
+    void requestConnection() { requestConnection(false); }
+    void requestConnection(boolean connectionSignal) {
+        if(queryPending){queryAgain=true;if(connectionSignal)queryAgainSignal=true;return;}
         queryPending=true;
-        try { queries.startQuery(1,null,Uri.parse("content://androidx.car.app.connection"),new String[]{"CarConnectionState"},null,null,null); }
-        catch(Exception e){queryPending=false;updateConnection(-1);try{evaluate();}finally{completeQueries();}handler.removeCallbacks(watchdog);handler.postDelayed(watchdog,watchdogDelay(SystemClock.elapsedRealtime()));}
+        try { queries.startQuery(1,connectionSignal,Uri.parse("content://androidx.car.app.connection"),new String[]{"CarConnectionState"},null,null,null); }
+        catch(Exception e){
+            queryPending=false;updateConnection(-1);
+            try{evaluate(connectionSignal);}finally{completeQueries();}
+            updateWatchdog();
+            if(queryAgain){boolean nextSignal=queryAgainSignal;queryAgain=false;queryAgainSignal=false;requestConnection(nextSignal);}
+        }
     }
     private void updateConnection(int value) {
         int previous=connection;
@@ -65,10 +72,9 @@ final class Coordinator {
             store.log("CONNECTION_STATE","from="+from+"; to="+value);
         }
     }
-    private long watchdogDelay(long now) {
-        if(changer!=null)return 1000;
-        if(connection<0 && state.connected && state.unavailableSince>=0 && now-state.unavailableSince<AutomationState.UNAVAILABLE_THRESHOLD_MS)return 1000;
-        return 15000;
+    private void updateWatchdog() {
+        handler.removeCallbacks(watchdog);
+        if(changer!=null)handler.postDelayed(watchdog,1000);
     }
     void requestConnection(Runnable completion){queryCompletions.add(completion);requestConnection();}
     private void completeQueries(){
@@ -85,7 +91,7 @@ final class Coordinator {
     void changed(){requestConnection();}
     void dismiss(long generation){state.dismiss(generation);store.save(state);store.log("REMINDER_DISMISSED","event="+generation);}
     void stopAttempt(String why){if(changer!=null)changer.fail(why);}
-    private void evaluate() {
+    private void evaluate(boolean connectionSignal) {
         if(!store.enabled()) {
             if(changer!=null)changer.cancel();
             if(connection>=0 && connection!=2){state.connected=false;state.unavailableSince=-1;}
@@ -95,7 +101,7 @@ final class Coordinator {
         try { plan=SolarSchedule.plan(System.currentTimeMillis(),store.zone(),store.lat(),store.lon(),store.config.getInt("riseOffset",0),store.config.getInt("setOffset",0)); }
         catch(Exception e){status=AppLanguage.text(context,R.string.status_check_location_and_times);store.log("SCHEDULE_ERROR",e.toString());return;}
         long now=SystemClock.elapsedRealtime();
-        boolean newEvent=state.reconcile(connection,plan.slot,plan.target,now);
+        boolean newEvent=state.reconcile(connection,plan.slot,plan.target,now,connectionSignal);
         if(newEvent){
             if(changer!=null)changer.cancel();
             reminders.cancel();store.log("NEW_EVENT","event="+state.generation+"; target="+state.target+"; slot="+state.slot);
@@ -113,7 +119,7 @@ final class Coordinator {
             state.start();store.save(state);
             changer=new PhoneChanger(this,service,state.generation,state.target);
             status=AppLanguage.text(context,R.string.status_switching);changer.start();
-            handler.removeCallbacks(watchdog);handler.postDelayed(watchdog,1000);
+            updateWatchdog();
         }else{
             status=!state.pending?appliedStatus(state.target):service==null?AppLanguage.text(context,R.string.status_enable_accessibility):now<state.retryAt?AppLanguage.text(context,R.string.status_retry_in_seconds,(state.retryAt-now+999)/1000):!unlocked()?AppLanguage.text(context,R.string.status_waiting_for_unlock):AppLanguage.text(context,R.string.status_change_pending);
             // No supported heads-up category for this utility; remove phone-only reminders as agreed.
@@ -129,12 +135,13 @@ final class Coordinator {
     void finished(PhoneChanger source,boolean success,String why,long duration){
         if(changer!=source)return;
         changer=null;
+        handler.removeCallbacks(watchdog);
         if(success){state.completed(source.generation);reminders.cancel();status=appliedStatus(state.target);}
         else if(state.generation==source.generation && state.connected){state.interrupted(SystemClock.elapsedRealtime());status=AppLanguage.text(context,R.string.status_interrupted_retry_30s);}
         store.save(state);store.log(success?"APPLIED":"RETRY_30S","event="+source.generation+"; elapsedMs="+duration+"; "+why);
-        evaluate();
+        evaluate(false);
     }
-    void cancelled(PhoneChanger source){if(changer==source){changer=null;state.inFlight=false;store.save(state);}}
+    void cancelled(PhoneChanger source){if(changer==source){changer=null;handler.removeCallbacks(watchdog);state.inFlight=false;store.save(state);}}
     private void schedule(long wallTime){
         AlarmManager alarms=context.getSystemService(AlarmManager.class);
         PendingIntent alarm=PendingIntent.getBroadcast(context,1,new Intent(context,EventReceiver.class).setAction("it.helioveer.app.WAKE"),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);

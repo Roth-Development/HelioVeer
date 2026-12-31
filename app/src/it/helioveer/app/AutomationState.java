@@ -8,10 +8,13 @@ package it.helioveer.app;
  *   <li>{@code 2 -> 0 -> 2} and {@code 2 -> 1 -> 2} immediately start a new session.</li>
  *   <li>Continuous {@code connection < 0} lasting at least {@link #UNAVAILABLE_THRESHOLD_MS}
  *       elapsed realtime starts a new session when {@code connection == 2} returns; shorter
- *       provider glitches do not interrupt the active session.</li>
- *   <li>Fast {@code 2 -> 2} reconnects where the provider never reports {@code 0}, {@code 1},
- *       or a sustained {@code < 0} state are a known provider-level boundary and remain
- *       idempotent within the same solar slot and target.</li>
+ *       provider glitches do not interrupt the active session on non-signal checks.</li>
+ *   <li>Explicit Android Auto connection signals ({@code connectionSignal == true}) start a
+ *       new session when {@code connection == 2} and neither {@code pending} nor
+ *       {@code inFlight} is set, reconciling fast unobserved disconnects ({@code 2 -> 2}) and
+ *       short {@code 2 -> -1 -> 2} gaps while coalescing duplicate signal bursts.</li>
+ *   <li>Non-signal checks ({@code connectionSignal == false}) remain idempotent for
+ *       {@code 2 -> 2} within the same solar slot and target.</li>
  * </ul>
  */
 public final class AutomationState {
@@ -21,10 +24,14 @@ public final class AutomationState {
     public String slot = "", target = "night";
 
     public boolean reconcile(int connection, String newSlot, String desired) {
-        return reconcile(connection, newSlot, desired, 0);
+        return reconcile(connection, newSlot, desired, 0, false);
     }
 
     public boolean reconcile(int connection, String newSlot, String desired, long now) {
+        return reconcile(connection, newSlot, desired, now, false);
+    }
+
+    public boolean reconcile(int connection, String newSlot, String desired, long now, boolean connectionSignal) {
         if (connection < 0) {
             if (unavailableSince < 0 || now < unavailableSince) unavailableSince = now;
             return false;
@@ -40,7 +47,8 @@ public final class AutomationState {
             retryAt = 0;
             return false;
         }
-        boolean newSession = !wasConnected || sustainedUnavailable;
+        boolean signaledReconnect = connectionSignal && !pending && !inFlight;
+        boolean newSession = !wasConnected || sustainedUnavailable || signaledReconnect;
         boolean newTime = !slot.isEmpty() && (!slot.equals(newSlot)||!target.equals(desired));
         target = desired;
         slot = newSlot;
