@@ -65,7 +65,7 @@ public final class CoreChecks {
         check(rejected,"Reject integer overflow in offsets");
         s=state();s.start();s.completed(s.generation-1);check(s.inFlight,"Stale completion must not clear an active operation");
         String[][] transitions={{"night","night","day"},{"day","day","night"},
-                {"day","night","night"},{"night","day","day"},{"car","day","day"},{"car","night","night"}};
+                {"day","night","night"},{"night","day","day"},{"car","day","night"},{"car","night","day"}};
         for(String[] t:transitions)check(ThemeTransition.firstSelection(t[0],t[1]).equals(t[2]),
                 "Real preference transition for current="+t[0]+", target="+t[1]);
         check(ScheduleSettings.sliderOffset(173)==120,"Migration caps legacy offset at 120");

@@ -28,12 +28,13 @@ final class PhoneChanger {
     }
     void start(){
         if(!co.gate(generation)){fail("Telefono non disponibile");return;}
-        try(Snapshot s=snapshot()){priorAA=s.activeAA;}
+        String startMode;
+        try(Snapshot s=snapshot()){priorAA=s.activeAA;startMode=s.dialog?s.selected:s.summary;}
         try{
             Intent i=new Intent().setComponent(new ComponentName(AA,AA+".companion.settings.DefaultSettingsActivity"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_NO_ANIMATION);
             service.startActivity(i,ActivityOptions.makeBasic().setLaunchDisplayId(0).toBundle());
-            co.store.log("APPLY_START","event="+generation+"; target="+target+"; requireTransition=true");
+            co.store.log("APPLY_START","event="+generation+"; target="+target+"; requireTransition=true; from="+(startMode==null?"unknown":startMode));
             handler.post(tick);
         }catch(Exception e){fail("Apertura impostazioni: "+e.getClass().getSimpleName());}
     }
@@ -140,7 +141,7 @@ final class PhoneChanger {
                 if(choice!=null){
                     // Journal BEFORE any write, including an intermediate refresh selection.
                     co.temporary();waiting=true;
-                    co.store.log("SELECT_THEME","mode="+expected+"; intermediate="+alternative);
+                    co.store.log("SELECT_THEME","mode="+expected+"; intermediate="+alternative+"; from="+s.selected);
                     if(!act(choice,AccessibilityNodeInfo.ACTION_CLICK)){fail("Selezione impedita");return;}
                 }
             }else openSelector(s);
